@@ -48,6 +48,18 @@ Encryption rules are in encryption.md.
   conversation the list comes from the decrypted reactions on the device. "I should be able to
   long press on an emoji reaction to see the list of people who reacted with that emoji and
   when." (owner, 2026-11-29: web and iPhone now, Android later)
+- **MSG-24** [all] A channel's stewards delete anything in it: a message, a whole thread (its
+  first message and every reply), a to-do, an e-mail card, an event or group card. The author
+  deletes their own. Belfry admins can too. The app asks first; what is deleted is gone for
+  everyone and the channel's Activity log says who deleted whose message (never its text). Where:
+  on the web the ⋯ menu that shows when hovering a message, like Discord (on a touch screen the
+  hold menu); on iPhone a swipe to the left on the message reveals Delete, like in Mail (and it
+  is in the hold menu); Android in its hold menu; and an open thread has Delete in its own ⋯ for
+  its author and for stewards. Direct messages: only one's own, as today. "allowing stewards of
+  a channel to delete a message or a thread or anything from the channel. And on iOS … swipe
+  left to reveal … like one can do in the email app … on web app … the ... menu, when you hover
+  … like on Discord … when you open the thread, there should also be a place to delete if you
+  are the author or if you are an admin, a steward." (owner, 2026-11-29) → docs/moderation.md
 
 ## Files and pictures
 
