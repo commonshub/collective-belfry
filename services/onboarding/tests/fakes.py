@@ -1662,6 +1662,8 @@ class FakeRelay:
                 if e["kind"] in f.get("kinds", [e["kind"]])
                 and e["pubkey"] in f.get("authors", [e["pubkey"]])
                 and e["created_at"] <= f.get("until", e["created_at"])
+                and e["created_at"] >= f.get("since", e["created_at"])
+                and e.get("id") in f.get("ids", [e.get("id")])
                 and all(
                     any(t[0] == name[1:] and t[1] in values for t in e["tags"])
                     for name, values in f.items()

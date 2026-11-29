@@ -228,6 +228,16 @@ def collect(
     relay, sign = got
     keys = [p["pubkey"] for p in people]
     events = relay.query([{"kinds": [9, 1111], "#p": keys, "since": since, "limit": 2000}], sign)
+    if events:
+        # nothing deleted is mailed (moderation.py: a steward's 9005; the author's own kind 5)
+        by_id = {e["id"]: e["pubkey"] for e in events if e.get("id")}
+        gone: set[str] = set()
+        for x in relay.query([{"kinds": [5, 9005], "since": since, "limit": 2000}], sign) or []:
+            for t in x.get("tags", []):
+                if t[:1] == ["e"] and len(t) > 1 and t[1] in by_id:
+                    if x.get("kind") == 9005 or x.get("pubkey") == by_id[t[1]]:
+                        gone.add(t[1])
+        events = [e for e in events if e.get("id") not in gone]
     seen = relay.query([{"kinds": [30078], "authors": keys, "since": since, "limit": 5000}], sign)
     last_seen: dict[tuple[str, str], int] = {}
     for s in seen:

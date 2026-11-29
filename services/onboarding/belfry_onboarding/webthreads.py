@@ -409,13 +409,20 @@ def _read(svc: Services, channel: str) -> tuple[list[dict], list[dict], dict[str
         return [], [], {}
     relay, sign = got
     evs = (
-        relay.query([{"kinds": [9, 1111, 5, EDIT_KIND], "#h": [channel], "limit": 2000}], sign)
+        relay.query(
+            [{"kinds": [9, 1111, 5, 9005, EDIT_KIND], "#h": [channel], "limit": 2000}], sign
+        )
         or []
     )
+    # kind 5 by anyone, as before; and NIP-29's 9005 (an admin's, the belfry's for a steward:
+    # moderation.py). The relay drops what a 9005 names itself; this holds if it is slow to
     gone = {
-        t[1] for e in evs if e["kind"] == 5 for t in e.get("tags", []) if t[0] == "e" and len(t) > 1
+        t[1]
+        for e in evs
+        if e["kind"] in (5, 9005)
+        for t in e.get("tags", [])
+        if t[0] == "e" and len(t) > 1
     }
-    # NIP-29 deletions are 9005 by admins; the relay drops those events itself
     roots = [e for e in evs if e["kind"] == 9 and e["id"] not in gone and not _tag(e, "e")]
     replies = [e for e in evs if e["kind"] == 1111 and e["id"] not in gone]
     # an admin's e-mail answer to a card (mail.sent_card): kind 9 with e = the card

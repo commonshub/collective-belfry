@@ -75,6 +75,7 @@ from . import (
     meetingguests,
     membership,
     mentions,
+    moderation,
     mypass,
     pages,
     passkeys,
@@ -346,6 +347,7 @@ def create_app(services: Services | None = None) -> FastAPI:
     salesconsole.register(app)  # belfry.<domain>/sales: the admins' settings (salesconsole.py)
     plugins.register(app)  # belfry.<domain>/plugins: Stripe, Odoo, e-mail (plugins.py)
     checkin.register(app)  # /api/group-roles, /api/events/<d>/attendees|checkin (checkin.py)
+    moderation.register(app)  # /api/message-delete: stewards delete in a channel (moderation.py)
     cohost.register(app)  # /api/events/<d>/cohost-invites(/answer|/withdraw) (cohost.py)
     guests.register(app)  # /api/channel-invites: a channel's guests for 30 days (guests.py)
     cards.register(app)  # /api/cards: printed cards that start a group (cards.py)

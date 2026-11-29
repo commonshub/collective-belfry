@@ -34,7 +34,8 @@ always did). A 9000 tagged `["role", "member"]`, or a 9001, ends it. A ticket's 
 tag) does not. The server (`checkin.role_admins`, used by `events.hosts_of` and
 `mail.group_admins`) and the chat (`model.ts`) read it the same way. What such an admin does on
 the relay goes through the belfry, signed by the groups key (decisions on applications,
-check-in, roles); moderation events they sign themselves (a 9000, a 9002 metadata edit) are
+check-in, roles, deleting a message or a thread: `POST /message-delete`,
+[moderation.md](moderation.md)); moderation events they sign themselves (a 9000, a 9002 metadata edit) are
 refused by the relay. A relay patch would lift that; not done (see "Open" below).
 
 **An event's hosts (2026-11-26).** Xavier: "Only the person who created the event and the person
