@@ -39,6 +39,15 @@ Encryption rules are in encryption.md.
   reply-reactions.json
 - **MSG-22** [apps] The DM hold menu has reactions, Reply, Copy text only: no Pin, no Make a
   to-do, no Copy link in this version (a DM has no address).
+- **MSG-23** [all] Holding a reaction under a message (long press; on a laptop, also a right
+  click) shows who reacted with that emoji and when: one row per person (picture, name, the time
+  of their reaction), newest first, the viewer as "You"; when the message has several emojis the
+  list can be switched between them. A tap on the reaction still adds or removes the viewer's
+  own. Channels, groups, events, threads and direct messages alike. No wire change: the
+  reaction events (kind 7, their author and date) are what is shown; in an encrypted
+  conversation the list comes from the decrypted reactions on the device. "I should be able to
+  long press on an emoji reaction to see the list of people who reacted with that emoji and
+  when." (owner, 2026-11-29: web and iPhone now, Android later)
 
 ## Files and pictures
 

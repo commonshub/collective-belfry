@@ -52,3 +52,5 @@ holds the engineering rules (demo mode, outbox, screenshot tests).
   an event's hosts = its creator + co-hosts by role, never the relay's 39001 alone; any co-host
   removes any co-host (`POST /group-roles` `removed`), never the creator (409 `always_admin`);
   edits (versions, status labels, tickets) count only by those hosts. docs/checkin.md §1.
+- **AND-31** [android] Who reacted, on holding a reaction, per MSG-23 (owner, 2026-11-29: web and
+  iPhone first, Android later).
