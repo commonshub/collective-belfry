@@ -53,3 +53,7 @@ engineering rules (layout rules that prevent hangs, offline-first, demo mode).
   an event's hosts = its creator + co-hosts by role, never the relay's 39001 alone; any co-host
   removes any co-host (`POST /group-roles` `removed`), never the creator (409 `always_admin`);
   edits (versions, status labels, tickets) count only by those hosts. docs/checkin.md §1.
+- **IOS-31** [iphone] To-dos (owner, 2026-11-29): a to-do's screen renders Markdown, shows
+  clearly who is on it, and has an obvious way to assign it to me or to someone, or to
+  reassign it. In a list of to-dos, swiping a row right reveals "Me" first (assign to me), then
+  a way to pick someone else ("like on collective.email").

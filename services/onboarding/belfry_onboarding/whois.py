@@ -21,7 +21,7 @@ event saying so unless a label was published). The register knows, so it answers
 - And ``"agent_names": {"<hex>": "<name>"}``: for the members' own agents among the keys, the
   name their member gave them (agents.py), when one is set. Apps show it first, then the
   agent's own profile name.
-- ``{"directory": true}`` (members only, #issues 2026-11-15: the chat's Members directory) →
+- ``{"directory": true}`` (members and their own agents; the chat's Members directory) →
   ``{"members": [{"pubkey", "name", "role"?}], "agents": {"<agent>": "<its member>"},
   "names": {"<agent>": "<profile name>"}, "agent_names": {"<agent>": "<name its member gave
   it>"}}``: everyone holding a member's pass, and members' own agents;
@@ -133,7 +133,8 @@ def directory(svc: Services, caller: str) -> dict[str, Any]:
     from .holder_invites import ApiError
 
     known = kinds(svc)
-    if known.get(caller) != "member":
+    # a member's own agent too (Xavier, 2026-11-29): it has to find the person a to-do is for
+    if known.get(caller) not in ("member", "agent"):
         raise ApiError(403, "not_member", "Only members see who the members are.")
     members = sorted(k for k, v in known.items() if v == "member")
     try:

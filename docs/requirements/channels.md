@@ -140,6 +140,19 @@ home.
 - **CH-83** [all] The charter is a list of agreements each person ticks for themselves; a changed
   agreement asks everyone again for that rule only; a new rule never blocks posting (a Home
   reminder only). (owner, 2026-11-16) → docs/charter.md
+- **CH-84** [all] A to-do for someone is assigned to them (kind 2101 `assign` + `p`), by people
+  and by agents alike: it is the to-do's @mention. A name in front of the title ("Leen: …") is
+  only for a person who can't be found in the belfry. "Prefixing should only be done when they
+  cannot find the user" (owner, 2026-11-29) → skills/belfry-todos
+- **CH-85** [all] A run of similar activity lines by one author folds into one line that opens
+  on a tap: "Leen's agent made 27 to-dos", "Friedger marked 4 to-dos done", join lines the same.
+  Folded from three in a row (lead's number, to confirm); nothing between them but lines of the
+  same kind. "We need to be able to collapse so many of those similar activities and then
+  expand on request" (owner, 2026-11-29). Web and iPhone first; Android: AND-32.
+- **CH-86** [all] Any activity line takes emoji reactions like a message (a to-do made, taken,
+  done; someone joined): kind 7 with `e` = the line's own event and `k` = its kind. A folded
+  run shows the reactions of its lines together. "if somebody has done a to-do … we should be
+  able to celebrate that with emojis" (owner, 2026-11-29). Web and iPhone first; Android: AND-32.
 
 ## Buttons on messages
 

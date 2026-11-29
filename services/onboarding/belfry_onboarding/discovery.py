@@ -46,6 +46,7 @@ SKILLS = {
     "website": "belfry-homepage",
     "theme": "belfry-theme",
     "app": "belfry-app",
+    "todos": "belfry-todos",
 }
 
 

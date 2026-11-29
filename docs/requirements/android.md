@@ -54,3 +54,5 @@ holds the engineering rules (demo mode, outbox, screenshot tests).
   edits (versions, status labels, tickets) count only by those hosts. docs/checkin.md §1.
 - **AND-31** [android] Who reacted, on holding a reaction, per MSG-23 (owner, 2026-11-29: web and
   iPhone first, Android later).
+- **AND-32** [android] Folded runs of activity lines (CH-85) and reactions on activity lines
+  (CH-86) (owner, 2026-11-29: web and iPhone first is the lead's reading; to confirm).

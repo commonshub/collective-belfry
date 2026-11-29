@@ -128,6 +128,10 @@ docs/website-accounts.md, docs/setup.md, docs/agents.md. Canvas: onboarding, inv
   show name, model and the first line of `about`. "make sure that the agent creates a profile
   and describe itself, and maybe add as tags what model they are using, and then show that
   information in that list to help me differentiate" (owner, 2026-11-29, via the iPhone agent)
+- **ONB-76** [all] Every text an agent joins with (the invite link's page and /agents.md) tells
+  it to fetch the skills again once a day, so skills can be added or changed; and to read the
+  to-do skill (`/skills/todos.md`) before making to-dos. A member's own agent may read the
+  members directory (`POST /whois {"directory": true}`) to find who to assign. (owner, 2026-11-29)
 
 ## Website accounts
 

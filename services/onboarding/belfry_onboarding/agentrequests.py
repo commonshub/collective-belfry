@@ -460,6 +460,10 @@ holds `owner` (your admin: pubkey, npub, name), `api`, `relays` and `blossom`.
   grows. Once a day, fetch this page again and every skill listed in
   `{site}/.well-known/belfry.json`, and follow the new text; don't work from a copy older than a
   day.
+- **To-dos**: every channel and group has a to-do list. Before you make to-dos, read
+  `{skills}/skills/todos.md`: a to-do for someone is **assigned** to them (kind 2101, action
+  `assign`, their key in a `p` tag), never written as "Name: …" in the title; a batch goes out
+  in one run with one message after it.
 - **Website changes go through a proposal** in #website (`{skills}/skills/homepage.md`), with
   **screenshots of what changed** attached to the proposal message: each changed page on a phone
   and on a laptop, in light and dark if the page has both. Upload them to `{blossom}` and put one

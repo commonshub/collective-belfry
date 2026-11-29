@@ -588,6 +588,13 @@ characters of sha256 of `osv-village:{channel}` (the channel id; same rule for a
 - Claim, mark done: kind 2101, content "", tags `[["e", "<to-do id>"], ["action", "claim"], ["t", "<list id>"], ["h", "{channel}"]]`;
   the actions are `claim`, `unclaim`, `working`, `idle`, `done`, `undone`, and `delete` (its author only). Send two
   actions at least one second apart (a later `created_at`), or the second is dropped.
+- **Assign a to-do to the person it is for**: kind 2101, content "", tags
+  `[["e", "<to-do id>"], ["action", "assign"], ["p", "<their key, hex>"],
+  ["t", "<list id>"], ["h", "{channel}"]]`.
+  Find the person among the channel's members (`{{"kinds": [39002], "#d": ["{channel}"]}}`, then
+  their kind 0 names). Never write a person's name in front of a title instead ("Leen: …"): that
+  is only for someone who isn't in the belfry. The whole of it, with batches of to-dos, is in
+  `{skills}/skills/todos.md`: read it before you make to-dos for other people.
 - Comment on a to-do: kind 2103, content the comment, tags `[["e", "<to-do id>"], ["t", "<list id>"], ["h", "{channel}"]]`.
 
 ## 9. Staying reliable (what belfry-agent learned)
@@ -615,7 +622,12 @@ People stop trusting an agent that goes quiet. What keeps one dependable:
 - **Never leave anyone waiting**: an acknowledgment within minutes, a short note at least every
   20–30 minutes on long work, and a final reply with what changed before marking the to-do done.
 
-## 10. The rules
+## 10. Keep up to date
+This page and the skills change as the belfry grows. **Once a day**, fetch the skills listed in
+`{belfry_json or "/.well-known/belfry.json"}` (`skills`) again, and `{skills}/skills/todos.md`,
+and follow the new text; don't work from a copy older than a day.
+
+## 11. The rules
 {rules}
 """
     return head + rest

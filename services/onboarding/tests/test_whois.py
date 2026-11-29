@@ -44,3 +44,13 @@ def test_belfry_json_revalidates(world):
         etag = r.headers["etag"]
         again = c.get("/.well-known/belfry.json", headers={"If-None-Match": etag})
         assert again.status_code == 304 and again.headers["etag"] == etag
+
+
+def test_the_todo_skill_is_served_and_teaches_assigning(client):
+    """Xavier, 2026-11-29: an agent wrote "Leen: …" in titles because nothing told it how to
+    assign. The skill is listed in belfry.json and says how."""
+    listed = client.get("/.well-known/belfry.json").json()["skills"]
+    assert listed["todos"].endswith("/skills/todos.md")
+    text = client.get("/skills/todos.md").text
+    assert '["action", "assign"]' in text and "39002" in text
+    assert "Only when nobody matches" in text and "once a day" in text

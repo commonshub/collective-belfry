@@ -208,6 +208,11 @@ def test_a_member_brings_several_agents_and_names_them(world):
         time.sleep(1.1)
         r = post(c, bob, "/api/whois", {"directory": True})
         assert r.json()["agent_names"] == {pk(bots[0]): "Gardener"}
+        # a member's own agent reads the directory too: it has to find who a to-do is for
+        time.sleep(1.1)
+        r = post(c, bots[0], "/api/whois", {"directory": True})
+        assert r.status_code == 200, r.text
+        assert pk(ada) in [m["pubkey"] for m in r.json()["members"]]
         # not Bob's agent; not an agent; nobody's key; bad names
         time.sleep(1.1)
         r = post(c, bob, "/api/agents", {"pubkey": pk(bots[1]), "name": "Mine now"})
