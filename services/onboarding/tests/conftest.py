@@ -42,6 +42,14 @@ STRIPE_SECRET = "whsec_test_secret"
 
 
 @pytest.fixture(autouse=True)
+def _no_dmarc_dns(monkeypatch):
+    """No test asks DNS for a sender's DMARC record: none is published unless a test says so."""
+    from belfry_onboarding import mail
+
+    monkeypatch.setattr(mail, "DMARCFUNC", lambda domain: "")
+
+
+@pytest.fixture(autouse=True)
 def _no_shared_reads(monkeypatch):
     """events.py shares a relay answer between requests for a moment; tests change the fake
     relay behind its back, so they read it fresh every time (test_events covers the sharing)."""

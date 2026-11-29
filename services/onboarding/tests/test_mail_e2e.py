@@ -272,7 +272,14 @@ def send(port: int, raw: bytes, rcpt: str = f"hello@{DOMAIN}"):
         return s.data(raw)
 
 
-def test_a_gmail_mail_from_outside_lands_in_the_shared_inbox_and_is_forwarded(world):
+def test_a_gmail_mail_from_outside_lands_in_the_shared_inbox_and_is_forwarded(world, monkeypatch):
+    # its sender is proven (only such mail is forwarded; test_mailforward has the other cases)
+    real = mail.authenticate
+    monkeypatch.setattr(
+        mail,
+        "authenticate",
+        lambda *a: {**real(*a), "aligned": True, "dkim": "example.org", "dmarc": "pass"},
+    )
     raw = gmail_message()
     code, answer = send(world.port, raw)
     assert code == 250, answer

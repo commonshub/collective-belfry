@@ -253,7 +253,21 @@ def routes(fw, monkeypatch):
     monkeypatch.setattr(community, "member_signer", lambda svc, p: ("b" * 64, None))
     monkeypatch.setattr(fw.keycast, "pubkey_for_name", lambda n: None)
     monkeypatch.setattr(apps, "admin_pubkeys", lambda svc: {ADA})
+    monkeypatch.setattr(mail, "authenticate", lambda *a: dict(PROVEN))
     return posted
+
+
+# what mail.authenticate says of a mail whose sender is proven, and of one that proves nothing
+PROVEN = {
+    "aligned": True,
+    "dkim": "example.org",
+    "spf": "pass",
+    "dmarc": "pass",
+    "policy": "none",
+    "from_domain": "example.org",
+    "mail_domain": "bounce.example.org",
+}
+UNPROVEN = {"aligned": False, "dkim": "", "spf": "none", "dmarc": "none", "policy": ""}
 
 
 ARGS = ("203.0.113.5", "h", "", ["hello@belfry.test"])
@@ -379,3 +393,149 @@ def test_bounces_are_dropped(fw, routes, monkeypatch):
         mail.deliver(fw, message(frm="MAILER-DAEMON <mailer-daemon@example.net>"), *args)[0] == 250
     )
     assert not routes and not fw.sent
+
+
+# ── only proven senders are forwarded (owner, 2026-11-29) ───────────────────────────────────
+def outsider(fw, monkeypatch):
+    turn_on(fw)
+    monkeypatch.setattr(mail, "inbox_on", lambda svc, ch: True)
+    monkeypatch.setattr(apps, "member_by_email", lambda svc, e: None)
+    monkeypatch.setattr(mail, "IN_PER_10_MIN", 100)
+
+
+def state(fw) -> dict:
+    return mailforward.api(fw, ADA, {"channel": CH})["forward"]
+
+
+def test_an_unproven_sender_is_posted_but_never_forwarded(fw, routes, monkeypatch, caplog):
+    outsider(fw, monkeypatch)
+    monkeypatch.setattr(mail, "authenticate", lambda *a: dict(UNPROVEN))
+    sent = len(fw.sent)
+    with caplog.at_level("INFO"):
+        frm = '"Capital One" <work@secure.net>'
+        assert mail.deliver(fw, message(frm=frm), *ARGS)[0] == 250
+    assert routes == [(CH, 9)] and len(fw.sent) == sent  # the card, no copy
+    assert "not forwarding a mail of hello-79f0 (sender not proven)" in caplog.text
+    assert "secure.net" not in caplog.text and "work@" not in caplog.text
+    assert state(fw)["not_forwarded_week"] == 1
+    # a proven one still goes
+    monkeypatch.setattr(mail, "authenticate", lambda *a: dict(PROVEN))
+    assert mail.deliver(fw, message(), *ARGS)[0] == 250
+    assert len(fw.sent) == sent + 1 and state(fw)["not_forwarded_week"] == 1
+
+
+def test_a_dmarc_failure_is_refused_when_the_domain_says_so(fw, routes, monkeypatch):
+    outsider(fw, monkeypatch)
+    sent = len(fw.sent)
+    fail = {**UNPROVEN, "dmarc": "fail", "policy": "reject"}
+    monkeypatch.setattr(mail, "authenticate", lambda *a: dict(fail))
+    code, why = mail.deliver(fw, message(), *ARGS)
+    assert code == 550 and "DMARC" in why and routes == []
+    # p=none: taken (the inbox shows it), never forwarded
+    monkeypatch.setattr(mail, "authenticate", lambda *a: {**fail, "policy": "none"})
+    assert mail.deliver(fw, message(), *ARGS)[0] == 250
+    assert routes == [(CH, 9)] and len(fw.sent) == sent
+    assert state(fw)["not_forwarded_week"] == 1
+
+
+@pytest.mark.parametrize(
+    "frm,body,sign",
+    [
+        ('"service@paypal.com" <x@example.org>', "", "name shows another domain"),
+        ('"PayPal.com Support" <x@example.org>', "", "name shows another domain"),
+        ("Marie <marie@example.org>", "see http://203.0.113.9/login", "bare address"),
+        ("Marie <marie@example.org>", "https://bank.com@evil.example/a", "hides its target"),
+    ],
+)
+def test_phishing_signs_stop_a_forward_even_when_proven(fw, routes, monkeypatch, frm, body, sign):
+    outsider(fw, monkeypatch)
+    sent = len(fw.sent)
+    raw = message(frm=frm).replace(b"Can we rent it?", body.encode() or b"Can we rent it?")
+    assert sign in mailforward.signals(raw, "x@example.org")
+    assert mail.deliver(fw, raw, *ARGS)[0] == 250
+    assert routes == [(CH, 9)] and len(fw.sent) == sent
+
+
+@pytest.mark.parametrize(
+    "frm",
+    [
+        "Marie Dubois <marie@example.org>",
+        '"Marie (example.org)" <marie@mail.example.org>',
+        '"marie@example.org" <marie@example.org>',
+        "Dr.med Hans Muster <hans@example.org>",
+    ],
+)
+def test_honest_mail_carries_no_sign(frm):
+    raw = message(frm=frm).replace(
+        b"Can we rent it?", b"More on https://example.net/hall?x=1 and https://t.example.io/c/9"
+    )
+    assert mailforward.signals(raw, "marie@example.org") == ""
+
+
+def test_the_copy_says_what_we_checked_and_a_planted_result_goes(fw):
+    planted = (
+        "Authentication-Results: belfry.test; dmarc=pass header.from=bank.com\r\n"
+        "Authentication-Results: mx.belfry.test;\r\n dkim=pass\r\n"
+        "Authentication-Results: mx.example.net; spf=pass\r\n"
+    )
+    head = mailforward.build(fw, CH, message(extra=planted), PROVEN).partition(b"\r\n\r\n")[0]
+    lines = [x for x in head.decode().split("\r\n") if x.startswith("Authentication-Results")]
+    assert lines == [
+        "Authentication-Results: belfry.test; dkim=pass header.d=example.org; "
+        "spf=pass smtp.mailfrom=bounce.example.org; dmarc=pass header.from=example.org",
+        "Authentication-Results: mx.example.net; spf=pass",  # someone else's word stays
+    ]
+    assert "bank.com" not in head.decode()
+
+
+def test_the_cap_is_thirty_and_counts_what_it_held(fw, routes, monkeypatch):
+    assert mailforward.FORWARDS_PER_HOUR == 30
+    outsider(fw, monkeypatch)
+    monkeypatch.setattr(mailforward, "FORWARDS_PER_HOUR", 1)
+    for _ in range(3):
+        assert mail.deliver(fw, message(), *ARGS)[0] == 250
+    assert state(fw)["not_forwarded_week"] == 2
+    old = time.time() - 8 * 86400
+    rec = mailforward.load(fw, CH)
+    rec["held"] = [[old, "sender not proven"], *rec["held"]]
+    mailforward._save(fw, CH, rec)
+    assert state(fw)["not_forwarded_week"] == 2  # a week only
+
+
+def test_dmarc_policy_reads_the_record(monkeypatch):
+    records = {
+        "bank.com": "v=DMARC1; p=reject; sp=quarantine; rua=mailto:x@bank.com",
+        "loose.org": "v=DMARC1; p=none",
+    }
+    monkeypatch.setattr(mail, "DMARCFUNC", lambda d: records.get(d, ""))
+    assert mail.dmarc_policy("bank.com") == "reject"
+    assert mail.dmarc_policy("mail.eu.bank.com") == "quarantine"  # the parent's sp=
+    assert mail.dmarc_policy("loose.org") == "none"
+    assert mail.dmarc_policy("nothing.example") == ""
+
+    def down(domain):
+        raise OSError("dns")
+
+    monkeypatch.setattr(mail, "DMARCFUNC", down)
+    assert mail.dmarc_policy("bank.com") == "temperror"
+
+
+def test_authenticate_says_fail_only_when_it_could_judge(monkeypatch):
+    monkeypatch.setattr(mail, "DMARCFUNC", lambda d: "v=DMARC1; p=reject")
+    raw = message()  # its DKIM-Signature is rubbish: no proof
+    import spf
+
+    monkeypatch.setattr(spf, "check2", lambda **kw: ("fail", ""))
+    got = mail.authenticate(raw, "8.8.8.8", "h", "x@other.net", "marie@example.org")
+    assert (got["aligned"], got["dmarc"], got["policy"]) == (False, "fail", "reject")
+    # DNS trouble during SPF is no judgement either
+    monkeypatch.setattr(spf, "check2", lambda **kw: ("temperror", ""))
+    got = mail.authenticate(raw, "8.8.8.8", "h", "x@other.net", "marie@example.org")
+    assert got["dmarc"] == "unknown"
+    monkeypatch.setattr(spf, "check2", lambda **kw: ("fail", ""))
+    # from a private address SPF can't be judged: never "fail" for that
+    got = mail.authenticate(raw, "10.0.0.1", "h", "x@other.net", "marie@example.org")
+    assert got["dmarc"] == "unknown"
+    monkeypatch.setattr(mail, "DMARCFUNC", lambda d: "")
+    got = mail.authenticate(raw, "8.8.8.8", "h", "x@other.net", "marie@example.org")
+    assert got["dmarc"] == "none"

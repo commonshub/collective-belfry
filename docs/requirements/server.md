@@ -85,6 +85,13 @@ Prefix `SRV`. The belfry server (`commonshub/collective-belfry`, branches `belfr
   `belfry mailcheck` at the end of every apply; admins are alerted after two failed rounds.
 - **SRV-46** [server] The belfry fetches outside content only with the SSRF guard. → privacy.md
   PRIV-21
+- **SRV-54** [server] The belfry never relays mail whose sender is not proven: a channel's forward
+  copies only mail that is DKIM- or SPF-aligned with From, never one that fails DMARC or shows a
+  plain sign of phishing; at most 30 forwards per channel per hour; every held copy is logged
+  with its reason and counted for the channel's admins. Mail that fails DMARC where the From
+  domain asks to quarantine or reject is refused at SMTP time. "It's reasonable to refuse emails
+  that fail the basic dkim and dmarc authentication tests." (owner, 2026-11-29, relayed by the
+  osv session after a relayed phishing mail got OSV's sending paused) → docs/mail.md
 
 ## The signer and sessions
 

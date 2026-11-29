@@ -82,6 +82,7 @@ _lock = threading.Lock()
 _cache: dict[str, tuple[float, dict[str, Any] | None]] = {}
 _counts: dict[str, list[float]] = {}
 DNSFUNC = None  # tests: a DKIM key lookup instead of DNS
+DMARCFUNC = None  # tests: a domain's DMARC record (text, "" = none) instead of DNS
 
 
 class Later(Exception):
@@ -406,8 +407,54 @@ def _short(exc: Exception) -> str:
     return re.sub(r"\S+@\S+", "…", " ".join(str(exc).split()))[:120]
 
 
+def _dmarc_txt(domain: str) -> str:
+    """The DMARC record published at _dmarc.DOMAIN ("" = none). Raises when DNS can't say."""
+    if DMARCFUNC:
+        return DMARCFUNC(domain) or ""
+    import dns.resolver
+
+    try:
+        answer = dns.resolver.resolve(f"_dmarc.{domain}", "TXT", lifetime=4)
+    except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+        return ""
+    for record in answer:
+        text = b"".join(record.strings).decode("ascii", "replace").strip()
+        if text.lower().replace(" ", "").startswith("v=dmarc1"):
+            return text
+    return ""
+
+
+def dmarc_policy(from_domain: str) -> str:
+    """What FROM_DOMAIN asks receivers to do with mail that fails: "none", "quarantine",
+    "reject", "" when it publishes no DMARC record, "temperror" when DNS can't say. Without the
+    public suffix list: the domain itself, then each parent down to two labels (where the
+    subdomain policy ``sp=`` counts when there is one)."""
+    labels = from_domain.lower().strip(".").split(".")
+    if len(labels) < 2 or not all(re.fullmatch(r"[a-z0-9_-]{1,63}", x) for x in labels):
+        return ""
+    try:
+        for i in range(0, len(labels) - 1):
+            text = _dmarc_txt(".".join(labels[i:]))
+            if not text:
+                continue
+            tags = dict(
+                (k.strip().lower(), v.strip().lower())
+                for k, _, v in (part.partition("=") for part in text.split(";"))
+            )
+            policy = (tags.get("sp") if i else None) or tags.get("p") or "none"
+            return policy if policy in ("none", "quarantine", "reject") else "none"
+    except Exception as exc:  # noqa: BLE001 — DNS is down: nothing is refused for that
+        log.info("mail: dmarc: %s", type(exc).__name__)
+        return "temperror"
+    return ""
+
+
 def authenticate(raw: bytes, peer: str, helo: str, mail_from: str, from_addr: str) -> dict:
-    """DKIM and SPF results and whether either aligns with the From domain."""
+    """DKIM, SPF and DMARC results and whether DKIM or SPF aligns with the From domain.
+
+    ``dmarc``: "pass" (aligned, and the domain publishes a record), "fail" (it publishes one
+    and nothing aligns), "none" (no record), "temperror", or "unknown" (not aligned, but the
+    mail came from a private address, where SPF can't be judged: never refused for that)."""
     from_domain = from_addr.rpartition("@")[2]
     dkim_ok = ""
     try:
@@ -445,17 +492,36 @@ def authenticate(raw: bytes, peer: str, helo: str, mail_from: str, from_addr: st
     except Exception as exc:  # noqa: BLE001
         log.info("mail: dkim: %s", type(exc).__name__)
     spf_result = "none"
+    spf_judged = False
     try:
         ip = ipaddress.ip_address(peer)
         if not (ip.is_private or ip.is_loopback):
             import spf
 
             spf_result, _ = spf.check2(i=peer, s=mail_from or f"postmaster@{helo}", h=helo)
+            # only a clear answer is a judgement: DNS trouble never makes a mail "fail"
+            spf_judged = spf_result not in ("temperror", "permerror")
     except Exception as exc:  # noqa: BLE001
         log.debug("mail: spf: %s", exc)
     envelope_domain = (mail_from or "").rpartition("@")[2] or helo
     spf_aligned = spf_result == "pass" and related(envelope_domain, from_domain)
-    return {"dkim": dkim_ok, "spf": spf_result, "aligned": bool(dkim_ok) or spf_aligned}
+    aligned = bool(dkim_ok) or spf_aligned
+    policy = dmarc_policy(from_domain)
+    if policy in ("", "temperror"):
+        dmarc = policy or "none"
+    elif aligned:
+        dmarc = "pass"
+    else:
+        dmarc = "fail" if spf_judged else "unknown"
+    return {
+        "dkim": dkim_ok,
+        "spf": spf_result,
+        "aligned": aligned,
+        "dmarc": dmarc,
+        "policy": policy if policy in ("none", "quarantine", "reject") else "",
+        "from_domain": from_domain,
+        "mail_domain": envelope_domain,
+    }
 
 
 # ── reading a message ───────────────────────────────────────────────────────────────────────
@@ -1072,6 +1138,18 @@ def deliver(
     if _limited("in:" + sender, IN_PER_10_MIN, 600):
         return 451, "4.7.1 Too many messages from you; try again later."
     auth = authenticate(raw, peer, helo, mail_from, sender)
+    if auth.get("dmarc") == "fail" and auth.get("policy") in ("quarantine", "reject"):
+        # the From domain itself says: mail that proves nothing is not ours (owner, 2026-11-29)
+        log.info(
+            "mail: refused: fails DMARC (policy %s, dkim %s, spf %s)",
+            auth.get("policy"),
+            "ok" if auth.get("dkim") else "none",
+            auth.get("spf"),
+        )
+        return 550, (
+            "5.7.1 This mail does not pass the sender domain's DMARC policy "
+            "(no aligned DKIM signature or SPF pass)."
+        )
     done, errors = 0, []
     posted: list[str] = []  # channels that took it: their forward addresses get a copy
     for rcpt in rcpts[:MAX_RCPT]:
@@ -1111,7 +1189,7 @@ def deliver(
     if posted:
         from . import mailforward
 
-        mailforward.forward(svc, posted, raw, sender)
+        mailforward.forward(svc, posted, raw, sender, auth)
     if done:
         return 250, "2.0.0 Delivered"
     worst = max(errors, key=lambda e: e.code) if errors else MailError(550, "5.1.1 No recipient")

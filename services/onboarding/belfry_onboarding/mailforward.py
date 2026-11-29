@@ -26,6 +26,7 @@ from __future__ import annotations
 import email.policy
 import email.utils
 import hashlib
+import ipaddress
 import json
 import logging
 import re
@@ -50,7 +51,9 @@ PARAM = "belfry.mail_forward."
 TOKEN_PARAM = "belfry.mail_forward_token."
 TOKEN_DAYS = 7
 CONFIRMS_PER_HOUR = 3
-FORWARDS_PER_HOUR = 200
+FORWARDS_PER_HOUR = 30
+HELD_DAYS = 7  # how long a not-forwarded mail counts in ``not_forwarded_week``
+HELD_MAX = 500
 BOUNCES = "bounces"
 HEADER = "X-Belfry-Forward"
 RETRY_DELAYS = (0, 60, 240)  # seconds before each try
@@ -124,7 +127,23 @@ def public(rec: dict[str, Any] | None) -> dict[str, Any] | None:
         "set_by": rec.get("set_by", ""),
         "since": rec.get("since", 0),
         "same_domain_skipped": not _public_provider(rec["address"]),
+        "not_forwarded_week": len(_recent(rec.get("held"))),
     }
+
+
+def _recent(held: Any) -> list[list[Any]]:
+    since = time.time() - HELD_DAYS * 86400
+    return [h for h in held or [] if isinstance(h, list) and len(h) == 2 and h[0] > since]
+
+
+def _hold(svc: Services, channel: str, why: str) -> None:
+    """Count a mail that was posted but not forwarded (when and why; nothing of the mail)."""
+    with _lock:
+        rec = load(svc, channel)
+        if not rec:
+            return
+        rec["held"] = [*_recent(rec.get("held")), [int(time.time()), why]][-HELD_MAX:]
+        _save(svc, channel, rec)
 
 
 def _public_provider(address: str) -> bool:
@@ -360,7 +379,32 @@ def _value(field: bytes) -> bytes:
     return field.split(b":", 1)[1].strip() if b":" in field else b""
 
 
-def build(svc: Services, channel: str, raw: bytes) -> bytes:
+def results_header(dom: str, auth: dict[str, Any]) -> bytes:
+    """Our own check of the original, for the receiver (RFC 8601): domains only."""
+
+    def clean(x: Any) -> str:
+        return re.sub(r"[^A-Za-z0-9._-]", "", str(x or ""))[:255]
+
+    frm, env = clean(auth.get("from_domain")), clean(auth.get("mail_domain"))
+    parts = [
+        f"dkim={'pass' if auth.get('dkim') else 'none'}"
+        + (f" header.d={clean(auth.get('dkim'))}" if auth.get("dkim") else ""),
+        f"spf={clean(auth.get('spf')) or 'none'}" + (f" smtp.mailfrom={env}" if env else ""),
+        f"dmarc={clean(auth.get('dmarc')) or 'none'}" + (f" header.from={frm}" if frm else ""),
+    ]
+    return f"Authentication-Results: {dom}; {'; '.join(parts)}".encode()
+
+
+def _claims_us(field: bytes, dom: str) -> bool:
+    """An Authentication-Results field that names this belfry as the one who checked: only we
+    may say that (RFC 8601 §5), so an incoming one is dropped."""
+    if _name(field) != "authentication-results":
+        return False
+    server = _value(field).decode("ascii", "replace").split(";")[0].split()
+    return bool(server) and _ours(server[0].strip().lower(), dom)
+
+
+def build(svc: Services, channel: str, raw: bytes, auth: dict[str, Any] | None = None) -> bytes:
     """The copy: RAW with its header block edited, the body untouched."""
     fields, nl, rest = _split(raw)
     original_from = next((f for f in fields if _name(f) == "from"), None)
@@ -372,7 +416,11 @@ def build(svc: Services, channel: str, raw: bytes) -> bytes:
     mine = f"{who}@{dom}"
     display = f"{(shown or addr or 'Someone').strip()} via {mine}"
     frm = email.utils.formataddr((display, mine), charset="utf-8")
-    kept = [f for f in fields if _name(f) not in DROP and not _name(f).startswith(DROP_PREFIX)]
+    kept = [
+        f
+        for f in fields
+        if _name(f) not in DROP and not _name(f).startswith(DROP_PREFIX) and not _claims_us(f, dom)
+    ]
     head = [f"From: {frm}".encode()]
     if original_from is not None:
         head.append(b"Reply-To: " + _value(original_from))
@@ -381,11 +429,58 @@ def build(svc: Services, channel: str, raw: bytes) -> bytes:
         head.append(b"X-Original-Reply-To: " + _value(original_reply))
     head.append(f"X-Forwarded-For-Channel: {mine}".encode())
     head.append(f"{HEADER}: {dom}".encode())
+    if auth:
+        head.append(results_header(dom, auth))
     return nl.join(head + kept) + nl + rest
 
 
-def skip_reason(svc: Services, rec: dict[str, Any], raw: bytes, sender: str) -> str:
-    """Why this mail is not forwarded ("" = it is)."""
+# ── does it look like phishing ──────────────────────────────────────────────────────────────
+_TLDS = "com|net|org|io|co|uk|de|fr|be|nl|eu|us|ca|au|ch|es|it|info|biz|gov|edu|bank|app|dev|sh|me"
+_SHOWN_DOMAIN = re.compile(rf"(?i)(?<![a-z0-9@.-])((?:[a-z0-9-]+\.)+(?:{_TLDS}))(?![a-z0-9-])")
+_SHOWN_ADDRESS = re.compile(r"(?i)[a-z0-9._%+-]+@((?:[a-z0-9-]+\.)+[a-z]{2,24})")
+_URL = re.compile(r"(?i)\bhttps?://([^\s/?#\"'<>]+)")
+
+
+def signals(raw: bytes, sender: str) -> str:
+    """A plain sign that a mail pretends to be someone else ("" = none seen). Only signs that
+    honest mail does not carry: a click-tracking link or a different Reply-To is not one."""
+    from . import mail
+
+    try:
+        msg = email.message_from_bytes(raw, policy=email.policy.default)
+        shown, addr = email.utils.parseaddr(str(msg["From"] or ""))
+    except Exception:  # noqa: BLE001 — a From nobody can read proves nothing
+        return "an unreadable From"
+    from_domain = (addr or sender or "").rpartition("@")[2].lower()
+    for found in (*_SHOWN_ADDRESS.findall(shown), *_SHOWN_DOMAIN.findall(shown)):
+        if not mail.related(found, from_domain):
+            return "the sender's name shows another domain"
+    try:
+        parts = [
+            p.get_content()
+            for p in msg.walk()
+            if p.get_content_type() in ("text/plain", "text/html") and not p.is_attachment()
+        ]
+    except Exception:  # noqa: BLE001
+        parts = []
+    for text in parts:
+        for host in _URL.findall(str(text)[:300_000]):
+            if "@" in host:
+                return "a link hides its target"
+            name = host.rsplit(":", 1)[0].strip("[]")
+            try:
+                ipaddress.ip_address(name)
+            except ValueError:
+                continue
+            return "a link goes to a bare address"
+    return ""
+
+
+def skip_reason(
+    svc: Services, rec: dict[str, Any], raw: bytes, sender: str, auth: dict[str, Any] | None = None
+) -> str:
+    """Why this mail is not forwarded ("" = it is). Only mail whose sender is proven leaves
+    through our provider (owner, 2026-11-29, after a phishing mail was relayed)."""
     if rec.get("state") != "on":
         return "pending"
     fields, _, _ = _split(raw)
@@ -402,7 +497,18 @@ def skip_reason(svc: Services, rec: dict[str, Any], raw: bytes, sender: str) -> 
         return "from this belfry's domain"
     if not _public_provider(target) and sdom == target.rpartition("@")[2]:
         return "from the forward address's domain"
+    auth = auth or {}
+    if auth.get("dmarc") == "fail":
+        return "fails DMARC"
+    if not auth.get("aligned"):
+        return "sender not proven"
+    sign = signals(raw, sender)
+    if sign:
+        return "looks like phishing: " + sign
     return ""
+
+
+HELD = ("fails DMARC", "sender not proven", "looks like phishing", "over the hourly limit")
 
 
 def _limited(channel: str) -> bool:
@@ -416,22 +522,32 @@ def _limited(channel: str) -> bool:
         return False
 
 
-def forward(svc: Services, channels: list[str], raw: bytes, sender: str) -> None:
-    """After a mail was posted in CHANNELS: a copy to each one's forward address. Never raises."""
+def forward(
+    svc: Services,
+    channels: list[str],
+    raw: bytes,
+    sender: str,
+    auth: dict[str, Any] | None = None,
+) -> None:
+    """After a mail was posted in CHANNELS: a copy to each one's forward address, when AUTH (the
+    result of ``mail.authenticate``) proves the sender. Never raises."""
     for channel in dict.fromkeys(channels):
         try:
             rec = load(svc, channel)
             if not rec:
                 continue
-            why = skip_reason(svc, rec, raw, sender)
+            why = skip_reason(svc, rec, raw, sender, auth)
             if why:
                 if why != "pending":
                     log.info("mail: not forwarding a mail of %s (%s)", channel, why)
+                if why.startswith(HELD):
+                    _hold(svc, channel, why)
                 continue
             if _limited(channel):
                 log.warning("mail: forward of %s stopped: %d this hour", channel, FORWARDS_PER_HOUR)
+                _hold(svc, channel, "over the hourly limit")
                 continue
-            data = build(svc, channel, raw)
+            data = build(svc, channel, raw, auth)
         except Exception as exc:  # noqa: BLE001 — the post is made already; nothing to undo
             log.warning("mail: forward of %s failed: %s", channel, type(exc).__name__)
             continue
