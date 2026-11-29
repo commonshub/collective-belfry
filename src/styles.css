@@ -34,6 +34,12 @@ a { color: var(--accent); }
 
 /* ---- layout ---- */
 .screen { height: 100%; display: flex; flex-direction: column; }
+/* a page in document flow (main.tsx: never pinned under the keyboard): as tall as its content, the page scrolls;
+   room under the last field so the button above the keyboard's bar is reachable by scrolling */
+.screen.login { height: auto; min-height: 100%; box-sizing: border-box; }
+/* …and the document is what scrolls (body would otherwise be its own scroll box: overflow-x hidden at height 100%) */
+body:has(.screen.login), #root:has(.screen.login) { height: auto; min-height: 100%; }
+html.kb-doc .screen.login { padding-bottom: calc(var(--bottom) + 96px); }
 .scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; }
 .pad { padding: 16px; }
 .topbar {
@@ -1659,7 +1665,7 @@ html.kb .mail-head .mh-note { display: none; } /* typing: the room goes to the t
 /* The on-screen keyboard (iOS Safari leaves the layout viewport as it is and pans): the app
    fills the visible part only, so the composer sits just above the keyboard (main.tsx sets
    --app-h / --app-top from visualViewport). */
-html.kb #root { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h, 100%); transform: translateY(var(--app-top, 0px)); }
+html.kb:not(.kb-doc) #root { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h, 100%); transform: translateY(var(--app-top, 0px)); }
 /* sheets (phone) and dialogs follow the same visible part: bottom at the keyboard's top, no taller
    than what is visible; the page under them doesn't scroll (main.tsx sets --kb-bottom) */
 html.kb .sheet { bottom: var(--kb-bottom, 0px); max-height: calc(var(--app-h, 100dvh) - 8px); }

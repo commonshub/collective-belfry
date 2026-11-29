@@ -27,6 +27,11 @@ if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIn
 // reply). While the keyboard is up, the app is pinned to exactly the visible part (styles.css,
 // html.kb #root) and the page is kept from panning. Browsers that resize the page themselves
 // (Android Chrome with resizes-content) never see a gap, so nothing changes there.
+// Pages in normal document flow (.screen.login: the card page, log in, join, apply, guest save,
+// an event's join page) are never pinned: the page scrolls, Safari brings the field into view
+// once, and nothing here writes layout or scrolls while a field has focus. Pinning them fought
+// Safari's own scroll-into-view: each visualViewport scroll moved the app and scrolled back to
+// the top, Safari scrolled again (Xavier's iPhone, "Start a topic" on a card, 28 Nov).
 const vv = window.visualViewport
 if (vv) {
   const root = document.documentElement
@@ -35,8 +40,10 @@ if (vv) {
     frame = 0
     const gap = window.innerHeight - vv.height
     const up = gap > 120 && !!document.activeElement?.matches?.('textarea, input, [contenteditable]')
+    const doc = up && !!document.activeElement?.closest?.('.screen.login') // the field is on a page in document flow
     root.classList.toggle('kb', up)
-    if (up) {
+    root.classList.toggle('kb-doc', doc)
+    if (up && !doc) {
       root.style.setProperty('--app-h', `${Math.round(vv.height)}px`)
       root.style.setProperty('--app-top', `${Math.round(vv.offsetTop)}px`)
       // sheets and dialogs are fixed to the layout viewport: their bottom goes up to the keyboard's
