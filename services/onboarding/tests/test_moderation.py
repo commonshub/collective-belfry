@@ -417,7 +417,6 @@ def test_what_was_deleted_is_in_no_summary_digest_or_web_thread(rsvc, mw, monkey
     cy = member(rsvc, "cy@belfry.test", "Cy")
     channel(mw, ada)
     mw.lazy = True
-    monkeypatch.setattr(followers, "_relay", lambda svc: (mw.grp, lambda t: t))
     start = int(time.time()) - 5
     bad = say(mw, cy, "Something rude", tags=[["p", pk(bea)]])
     good = say(mw, cy, "Something kind", tags=[["p", pk(bea)]])
@@ -426,6 +425,9 @@ def test_what_was_deleted_is_in_no_summary_digest_or_web_thread(rsvc, mw, monkey
         r = post(c, ada, {"channel": CH, "id": bad["id"], "thread": True})
         assert r.status_code == 200 and set(r.json()["ids"]) == {bad["id"], answer["id"]}
     assert bad["id"] in ids(mw)  # this relay kept it
+    # the readers ask the relay themselves (only now: with it set earlier, the app's start-up
+    # jobs would publish unsigned events into the fake relay)
+    monkeypatch.setattr(followers, "_relay", lambda svc: (mw.grp, lambda t: t))
     until = int(time.time()) + 5
     # the weekly / monthly summary of a channel
     texts = [e["content"] for e in followers.channel_messages(rsvc, CH, start, until)]
