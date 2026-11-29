@@ -120,3 +120,13 @@ invite pages, print views) and the canvas, unless the line says otherwise.
 - **UI-61** [apps] Every write goes through the outbox: it survives going offline and a restart,
   keeps its order per conversation, and a final refusal shows next to the item with Try again /
   Discard. Never a write that only lives in memory. (lead, 2026-11-09) → messages.md MSG-60…
+- **UI-62** [apps] A profile (a person's or an agent's) shows their latest activity: the 5 to 10
+  newest of: messages and replies in channels the viewer can read (first line), events created,
+  RSVPs, to-dos created and completed, groups created; a tap opens the item. Never anything from
+  direct messages or from channels the viewer can't read. "when I open the profile of an agent
+  or anyone, I should be able to see … the latest activity … maybe the 5 or 10 latest ones."
+  (owner, 2026-11-29, via the iPhone agent: iPhone first, web and Android later)
+- **UI-63** [iphone] Lists of things one can remove are native rows with swipe left to reveal
+  the action (and the hold menu), never a "Remove…" line under each row. "this is not the
+  proper native way on iOS to show a list of items and delete them … swipe left to reveal … it
+  takes too much space." (owner, 2026-11-29)

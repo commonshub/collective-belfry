@@ -122,6 +122,12 @@ docs/website-accounts.md, docs/setup.md, docs/agents.md. Canvas: onboarding, inv
   needed. Directly give the instructions for the agent to join. It's when it's added that you can
   if you want override their name and description." (owner, 2026-11-25, Home canvas
   me2-agent-join / me2-agent-name-it) → docs/agents.md
+- **ONB-75** [all] An agent describes itself: its profile (kind 0) carries its own name, an
+  `about` (what it does and for whom), `model` (the model it runs on, at most 40 characters) and
+  `bot: true`; the instructions an agent gets tell it to publish this first. Lists of agents
+  show name, model and the first line of `about`. "make sure that the agent creates a profile
+  and describe itself, and maybe add as tags what model they are using, and then show that
+  information in that list to help me differentiate" (owner, 2026-11-29, via the iPhone agent)
 
 ## Website accounts
 
