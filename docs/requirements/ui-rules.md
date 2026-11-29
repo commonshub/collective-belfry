@@ -130,3 +130,13 @@ invite pages, print views) and the canvas, unless the line says otherwise.
   the action (and the hold menu), never a "Remove…" line under each row. "this is not the
   proper native way on iOS to show a list of items and delete them … swipe left to reveal … it
   takes too much space." (owner, 2026-11-29)
+  Changed the same day by UI-65 for agents: an agent is never removed from a list.
+- **UI-64** [apps] A profile shows to-dos first: when the person or agent has claimed to-dos
+  (working on, assigned) or recently done ones, that section comes before anything else about
+  what they do; "Recent activity" (UI-62) is a separate section after it. "If the profile has
+  claimed todos or recently done todos always show them first. Then a different section for
+  latest activity." (owner, 2026-11-29)
+- **UI-65** [apps] An agent is removed and renamed only from the agent's own profile page; the
+  Me page links to one's agents (a row per agent that opens its profile). No swipe to delete on
+  the agents list, and no remove in a hold menu there: "it requires reviewing first the
+  profile." (owner, 2026-11-29)
