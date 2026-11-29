@@ -45,6 +45,26 @@ function takeLoginLink(): string {
   return LOGIN_LINK
 }
 
+// The homepage's "Join the belfry" (Xavier, 29 Nov): the address typed on <domain>, handed over
+// in the belfry-join-email cookie (Domain=<domain>, 10 minutes); nothing is in the link. Read once
+// as the page loads and deleted at once, signed in or not (a signed-in browser never uses it);
+// only a valid address of at most 254 characters, anything else is ignored.
+const JOIN_COOKIE = 'belfry-join-email'
+function readJoinEmail(): string {
+  let raw = ''
+  try {
+    const c = document.cookie.split(/;\s*/).find((x) => x.startsWith(JOIN_COOKIE + '='))
+    if (!c) return ''
+    for (const d of new Set(['', BELFRY.domain, location.hostname.replace(/^chat\./, '')]))
+      document.cookie = `${JOIN_COOKIE}=; Max-Age=0; Path=/${d ? '; Domain=' + d : ''}; Secure; SameSite=Lax`
+    raw = decodeURIComponent(c.slice(JOIN_COOKIE.length + 1)).trim()
+  } catch { return '' }
+  return raw.length <= 254 && /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:".]{2,}$/.test(raw) ? raw : ''
+}
+const JOIN_EMAIL = readJoinEmail()
+let joinEmailTaken = false
+function takeJoinEmail(): string { if (joinEmailTaken) return ''; joinEmailTaken = true; return JOIN_EMAIL }
+
 const POLL = 5000 // every 5 s for the first 30 minutes of an open tab, then every minute
 const SLOW = 60_000
 const FAST_FOR = 30 * 60_000
@@ -55,8 +75,10 @@ export function StartScreen({ onIn, invited, error: given }: { onIn: (r: SignedI
   // chat.<domain>/login/<username> (the proxy makes it #/login/<username>; "Link your phone"): Log
   // in with <username>@<domain> filled in. Only a username by the rule is used, never the raw text.
   const [linked] = useState(() => { const u = takeLoginLink(); return u ? `${u}@${BELFRY.domain}` : '' })
-  const [step, setStep] = useState<Step>(() => linked ? { s: 'login-email' } : hasApplicantKey() ? { s: 'checking' } : ((at) => at === 'login' ? { s: 'login-email' } : at === 'apply' || atApply ? { s: 'apply' } : { s: 'start' })(takeStartAt()))
-  const [email, setEmail] = useState(linked || appliedEmail())
+  // the homepage's "Join the belfry": Apply to join at once, the address filled in (editable), also on Log in
+  const [joining] = useState(() => linked ? '' : takeJoinEmail())
+  const [step, setStep] = useState<Step>(() => linked ? { s: 'login-email' } : hasApplicantKey() ? { s: 'checking' } : joining ? { s: 'apply' } : ((at) => at === 'login' ? { s: 'login-email' } : at === 'apply' || atApply ? { s: 'apply' } : { s: 'start' })(takeStartAt()))
+  const [email, setEmail] = useState(linked || joining || appliedEmail())
   const [code, setCode] = useState('')
   const [why, setWhy] = useState('')
   const [who, setWho] = useState<NameState>({ name: '', username: '', ok: false })
