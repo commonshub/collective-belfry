@@ -7,7 +7,7 @@ description: Set up a new Belfry (a digital belfry for a community) on a VPS, or
 
 A Belfry runs a community's sign-in, members' Nostr keys, relays, files, membership passes and
 apps on one VM. One script sets it up: `https://belfry.sh/install.sh` (the source is
-`install.sh` in github.com/commonshub/collective-belfry). Everything below happens over SSH as root.
+`install.sh` in github.com/open-belfry/server). Everything below happens over SSH as root.
 
 ## Before you start, ask the person for
 

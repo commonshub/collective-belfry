@@ -1,7 +1,7 @@
 # Web chat (chat.<domain>)
 
 Prefix `WEB`. Only what is specific to the web; everything in the cross-platform files applies.
-Source: `commonshub/collective-belfry` branch `chat-source`, shipped inside every belfry.
+Source: `open-belfry/chat` branch `main` (until 2026-11-30 `commonshub/collective-belfry` branch `chat-source`), shipped inside every belfry.
 
 ## Layout and navigation
 
@@ -46,7 +46,7 @@ Source: `commonshub/collective-belfry` branch `chat-source`, shipped inside ever
 ## Shipping
 
 - **WEB-30** [web] A chat build ships as a commit "Ships chat <sha>: <what changed>" in
-  `infra/shipped-apps/chat` on `belfry-sh` and `belfry-setup` (fast-forward), then applied on the
+  `infra/shipped-apps/chat` on `main` of `open-belfry/server` (fast-forward), then applied on the
   four boxes, one first (SRV-10, SRV-11); check that `https://chat.<domain>/` serves the new
   `index-*.js`.
 - **WEB-31** [web] Before every commit and ship: fetch and rebase on `origin/chat-source` (others

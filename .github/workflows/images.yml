@@ -12,8 +12,8 @@ name: Images
 
 on:
   push:
-    # belfry-sh is the branch servers install from today; main follows when it lands upstream
-    branches: [main, belfry-sh]
+    # main is the branch servers install from
+    branches: [main]
     paths:
       - infra/keycast/build/**
       - services/signer/**

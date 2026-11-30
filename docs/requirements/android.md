@@ -1,7 +1,7 @@
 # Android app
 
 Prefix `AND`. Only what is specific to Android; everything in the cross-platform files applies.
-Repo: opencollective/belfry-android (Kotlin, Jetpack Compose, `core` + `app`). Its own CLAUDE.md
+Repo: open-belfry/android (Kotlin, Jetpack Compose, `core` + `app`). Its own CLAUDE.md
 holds the engineering rules (demo mode, outbox, screenshot tests).
 
 ## Native feel

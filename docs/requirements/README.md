@@ -72,8 +72,8 @@ Platform-specific (only what differs from the cross-platform files):
   `roles.md`, `charter.md`, `checkin.md`, `followers.md`, `push.md`, `typing.md`, `actions.md`,
   `mail.md`, `link-previews-v2.md`, `website-accounts.md`, `requests.md`, `sales.md`,
   `archive.md`, `agents.md`, `remote-apps.md`, `own-signer.md`, `setup.md`, `sealed.md`.
-- Shared app specs: `SPEC.md` and `vectors/` in opencollective/belfry-android and
-  opencollective/belfry-ios; the web chat's `vectors/` (branch `chat-source`).
+- Shared app specs: `SPEC.md` and `vectors/` in open-belfry/android and
+  open-belfry/ios; the web chat's `vectors/` (branch `chat-source`).
 - Screens: the canvas index (claude.ai artifact TVzTJ2JqUfpTvPUJLFMr62), one canvas per area;
   board ids `<area>/<name>`.
 - Team roles and day-to-day rules: `~/agents/belfry/TEAM.md` on the team's machine.

@@ -1,7 +1,7 @@
 # iPhone app
 
 Prefix `IOS`. Only what is specific to iPhone; everything in the cross-platform files applies.
-Repo: opencollective/belfry-ios (SwiftUI, `BelfryCore` package). Its own CLAUDE.md holds the
+Repo: open-belfry/ios (SwiftUI, `BelfryCore` package). Its own CLAUDE.md holds the
 engineering rules (layout rules that prevent hangs, offline-first, demo mode).
 
 ## Native feel

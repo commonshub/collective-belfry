@@ -3,5 +3,5 @@
 # adds it and sets the tag to the git tree hash of services/signer).
 services:
   signer:
-    image: ${BELFRY_IMAGES:-ghcr.io/commonshub/belfry}-signer:${BELFRY_SIGNER_TAG:?set by belfry apply}
+    image: ${BELFRY_IMAGES:-ghcr.io/open-belfry/belfry}-signer:${BELFRY_SIGNER_TAG:?set by belfry apply}
     build: !reset null

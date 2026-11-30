@@ -21,7 +21,7 @@ Belfry pass registry for Open Source Village (slice 1, Phase 1 onboarding).
     'category': 'Sales/Sales',
     'license': 'LGPL-3',
     'author': 'Belfry',
-    'website': 'https://github.com/commonshub/collective-belfry',
+    'website': 'https://github.com/open-belfry/server',
     'depends': [
         'sale_management',
         'account_payment',

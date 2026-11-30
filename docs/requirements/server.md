@@ -1,7 +1,7 @@
 # Server and deploys
 
-Prefix `SRV`. The belfry server (`commonshub/collective-belfry`, branches `belfry-sh` and
-`belfry-setup`) and the four boxes. Runbook: docs/runbook.md; signer: docs/own-signer.md.
+Prefix `SRV`. The belfry server (`open-belfry/server`, branch `main`; until 2026-11-30
+`commonshub/collective-belfry`, branches `belfry-sh` and `belfry-setup`) and the four boxes. Runbook: docs/runbook.md; signer: docs/own-signer.md.
 
 ## What a belfry is
 
@@ -29,10 +29,10 @@ Prefix `SRV`. The belfry server (`commonshub/collective-belfry`, branches `belfr
 - **SRV-12** [server] A new setting must accept its value as TEXT from the environment, as the
   compose file passes it ("1", not 1); instantiate the settings from the real env before
   deploying. (lead, 2026-11-23: a typed setting stopped onboarding on all four boxes)
-- **SRV-13** [server] Pushes to `belfry-sh` / `belfry-setup` are fast-forward only, built on top
-  of origin (others push too); history is never rewritten. GitHub `main` is synced from ngit:
-  merges there need the owner's go.
-- **SRV-14** [server] On a box: update = fetch + `reset --hard origin/belfry-sh` as user belfry,
+- **SRV-13** [server] Pushes to `main` of `open-belfry/server` are fast-forward only, built on top
+  of origin (others push too); history is never rewritten. (Until 2026-11-30 the branches were
+  `belfry-sh` / `belfry-setup` of `commonshub/collective-belfry`.)
+- **SRV-14** [server] On a box: update = fetch + `reset --hard origin/main` as user belfry,
   then `belfry apply`. Applies queue behind a lock; never start a second one; a box can take
   many minutes and is not hung.
 - **SRV-15** [server] Never touch `infra/apps/chat` (the source of another image); the shipped chat

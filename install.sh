@@ -35,14 +35,14 @@
 #   curl -fsSL https://belfry.sh/install.sh | bash -s -- --config /root/belfry.env --yes
 #
 # Later changes: `belfry config FILE` (same names), `belfry status`, `belfry help`.
-# Docs: https://belfry.sh/docs/install/ · source: https://github.com/commonshub/collective-belfry
+# Docs: https://belfry.sh/docs/install/ · source: https://github.com/open-belfry/server
 #
 # Everything is inside main(), so a partial download never runs half a script.
 
 set -euo pipefail
 
 main() {
-  local REPO_URL=${BELFRY_REPO:-https://github.com/commonshub/collective-belfry.git}
+  local REPO_URL=${BELFRY_REPO:-https://github.com/open-belfry/server.git}
   local REF=${BELFRY_REF:-main}
   local DIR=${BELFRY_DIR:-/opt/belfry}
   local LOG=/var/log/belfry-install.log
@@ -86,7 +86,7 @@ Usage: install.sh [options]          (as root; curl … | sudo bash -s -- [optio
                            also hosts other sites (default: Belfry's proxy, Caddy, on 80/443)
   --host-only              prepare the server (packages, ufw, nginx, user, code) without the stack
   --smoke                  run the end-to-end test at the end
-  --ref REF                branch or tag of collective-belfry (default main)
+  --ref REF                branch or tag of open-belfry/server (default main)
   --dir DIR                where Belfry lives (default /opt/belfry)
 
 Every option also works as a variable: BELFRY_DOMAIN, BELFRY_EMAIL, BELFRY_NAME, …
