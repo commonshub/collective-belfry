@@ -1,3 +1,8 @@
+**New home of Collective Belfry is https://github.com/open-belfry**
+
+-----
+
+
 # Collective Belfry
 
 Belfry runs access and identity for **Open Source Village**, a week-long gathering. It sells and
